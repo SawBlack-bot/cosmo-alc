@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cloud Stock Management Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght=400;700&display=swap');
+        *, *::before, *::after { box-sizing: border-box; }
+        body { font-family: 'Noto Sans Thai', sans-serif; background-color: #f1f5f9; -webkit-tap-highlight-color: transparent; }
+        .pill-btn { display: flex; align-items: center; width: 100%; max-width: 340px; border: 3px solid #e2e8f0; border-radius: 9999px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.08), inset 0 2px 4px rgba(255,255,255,0.6); transition: transform 0.2s, box-shadow 0.2s; overflow: hidden; cursor: pointer; }
+        .pill-btn:active { transform: scale(0.98); }
+        .pill-icon { width: 65px; height: 65px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; color: white; border: 2px solid rgba(255,255,255,0.4); box-shadow: inset 0 4px 8px rgba(255,255,255,0.5), 0 2px 4px rgba(0,0,0,0.15); flex-shrink: 0; }
+        .pill-text { flex-grow: 1; padding: 0 1.25rem; color: white; font-weight: bold; text-shadow: 1px 1px 2px rgba(0,0,0,0.2); line-height: 1.2; }
+        .btn-submit { background-color: #b91c1c; color: white; padding: 0.6rem 2rem; border-radius: 9999px; font-weight: bold; font-size: 0.9rem; transition: all 0.2s; cursor: pointer; box-shadow: 0 2px 4px rgba(185,28,28,0.2); }
+        .btn-submit:hover { background-color: #991b1b; }
+        .btn-back { background-color: #78889b; color: white; padding: 0.6rem 2rem; border-radius: 9999px; font-weight: bold; font-size: 0.9rem; transition: all 0.2s; cursor: pointer; }
+        .btn-save-report { background-color: #047857; color: white; padding: 0.6rem 1.5rem; border-radius: 9999px; font-weight: bold; font-size: 0.9rem; transition: all 0.2s; cursor: pointer; box-shadow: 0 2px 4px rgba(4,120,87,0.2); }
+        .btn-save-report:hover { background-color: #065f46; }
+        .matrix-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        .matrix-table th, .matrix-table td { border: 1px dashed #cbd5e1; padding: 7px 4px; text-align: center; }
+        .matrix-table td:first-child, .matrix-table th:first-child { text-align: left; font-weight: 500; padding-left: 6px; }
+        input[type="number"], input[type="date"], input[type="month"] { border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px; text-align: center; font-size: 0.9rem; background-color: #fff; }
+        input[type="number"] { width: 68px; }
+        input[type="number"]:focus { outline: none; border-color: #b91c1c; background-color: #fffde6; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .app-phone-window { width: 100%; max-width: 480px; background-color: #ffffff; min-height: 100vh; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); }
+        @media (min-width: 481px) { .app-phone-window { min-height: 840px; border-radius: 2rem; margin: 20px 0; border: 1px solid #e2e8f0; } }
+        .filter-btn-active { background-color: #b91c1c !important; color: white !important; }
+    </style>
+</head>
+<body class="flex justify-center items-start min-h-screen">
+
+    <div class="app-phone-window flex flex-col justify-between p-4 md:p-6">
+        
+        <div id="page-main" class="page-view flex flex-col items-center gap-4 py-8">
+            <div class="text-center mb-4 relative w-full">
+                <h1 class="text-2xl font-black text-red-700 tracking-wide">STOCK SYSTEM</h1>
+                <p class="text-xs text-green-600 font-medium mt-1"><i class="fas fa-circle text-[9px] animate-pulse mr-1"></i> Connected to Cloud Server</p>
+            </div>
+            
+            <div class="pill-btn bg-gradient-to-r from-orange-500 to-orange-600" onclick="switchPage('page-incoming')">
+                <div class="pill-icon bg-gradient-to-br from-orange-400 to-orange-600"><i class="fas fa-shopping-cart"></i></div>
+                <div class="pill-text text-md">สินค้าขาเข้า / สั่งซื้อสินค้า<div class="text-xs font-normal opacity-90">ออร์ด่า</div></div>
+            </div>
+
+            <div class="pill-btn bg-gradient-to-r from-amber-500 to-amber-600" onclick="switchPage('page-mixing')">
+                <div class="pill-icon bg-gradient-to-br from-amber-400 to-amber-600"><i class="fas fa-blender"></i></div>
+                <div class="pill-text text-md">ผสมแอลกอฮอล์<div class="text-xs font-normal opacity-90">ရောစပ်</div></div>
+            </div>
+
+            <div class="pill-btn bg-gradient-to-r from-emerald-500 to-emerald-600" onclick="switchPage('page-producing')">
+                <div class="pill-icon bg-gradient-to-br from-emerald-400 to-emerald-600"><i class="fas fa-fill-drip"></i></div>
+                <div class="pill-text text-md">ผลิตแอลกอฮอล์<div class="text-xs font-normal opacity-90">ထုတ်လုပ်</div></div>
+            </div>
+
+            <div class="pill-btn bg-gradient-to-r from-pink-500 to-pink-600" onclick="switchPage('page-outgoing')">
+                <div class="pill-icon bg-gradient-to-br from-pink-400 to-pink-600"><i class="fas fa-box-open"></i></div>
+                <div class="pill-text text-md">เบิก STOCK<div class="text-xs font-normal opacity-90">ထုတ်ယူ</div></div>
+            </div>
+
+            <div class="pill-btn bg-gradient-to-r from-purple-500 to-purple-600" onclick="switchPage('page-reports')">
+                <div class="pill-icon bg-gradient-to-br from-purple-400 to-purple-600"><i class="fas fa-table"></i></div>
+                <div class="pill-text text-md">รายงานความเคลื่อนไหว<div class="text-xs font-normal opacity-90">အစီရင်ခံစာ</div></div>
+            </div>
+        </div>
+
+        <div id="page-incoming" class="page-view hidden">
+            <div class="mb-3">
+                <h2 class="text-xl font-bold text-red-700">สินค้าขาเข้า (Buying)</h2>
+                <p class="text-[11px] text-gray-400">ตรวจสอบยอดสต็อกปัจจุบันและระบุจำนวนสินค้าที่รับเข้าคลัง</p>
+            </div>
+            <div class="overflow-y-auto max-h-[500px] border border-gray-200 rounded-lg bg-white">
+                <table class="w-full text-xs text-gray-700">
+                    <thead class="bg-gray-100 text-gray-600 sticky top-0 font-bold border-b border-gray-200 text-center">
+                        <tr>
+                            <th class="py-2 px-3 text-left w-1/2">สินค้า</th>
+                            <th class="py-2 px-1 text-blue-800 bg-blue-50/70 w-1/4">คงเหลือ</th>
+                            <th class="py-2 px-2 text-red-700 w-1/4">รับเข้า</th>
+                        </tr>
+                    </thead>
+                    <tbody id="incoming-table-body" class="divide-y divide-dashed divide-gray-200"></tbody>
+                </table>
+            </div>
+            <div class="flex items-center justify-center gap-3 mt-6 pt-4 border-t">
+                <button onclick="submitFlowAction('Incoming')" class="btn-submit">SUBMIT</button>
+                <button onclick="switchPage('page-main')" class="btn-back">BACK</button>
+            </div>
+        </div>
+
+        <div id="page-mixing" class="page-view hidden">
+            <div class="text-center mb-4 border-b pb-2">
+                <h2 class="text-xl font-bold text-red-700">ผสมแอลกอฮอล์</h2>
+                <p class="text-xs text-gray-400">ရောစပ်</p>
+            </div>
+            <div class="space-y-6 my-4 overflow-y-auto max-h-[520px] pr-1">
+                <div class="border border-gray-200 rounded-xl p-4 bg-gray-50/70">
+                    <h3 class="text-sm font-bold text-red-700 text-center mb-1">F1 MIXED ALCOHOL 200 ลิตร</h3>
+                    <div class="text-center text-[11px] text-gray-500 mb-3">Alcohol 95%-ถัง200ลิตร + M100 3.4ลิตร + M200 6.8ลิตร</div>
+                    <div class="flex justify-center items-center gap-2">
+                        <span class="text-xs font-medium text-gray-700">ผสมได้จำนวน:</span>
+                        <input type="number" id="mix-f1-tanks" placeholder="0" class="w-24">
+                        <span class="text-xs text-gray-500 font-bold">ถัง (200L)</span>
+                    </div>
+                </div>
+                <div class="border border-gray-200 rounded-xl p-4 bg-gray-50/70">
+                    <h3 class="text-sm font-bold text-red-700 text-center mb-1">F3 MIXED ALCOHOL 200 ลิตร</h3>
+                    <div class="text-center text-[11px] text-gray-500 mb-3">Alcohol 95%-ถัง200ลิตร + M100 3.4ลิตร + M200 13.6ลิตร</div>
+                    <div class="flex justify-center items-center gap-2">
+                        <span class="text-xs font-medium text-gray-700">ผสมได้จำนวน:</span>
+                        <input type="number" id="mix-f3-tanks" placeholder="0" class="w-24">
+                        <span class="text-xs text-gray-500 font-bold">ถัง (200L)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-center gap-3 mt-6 pt-4 border-t">
+                <button onclick="submitMixingAction()" class="btn-submit">SUBMIT</button>
+                <button onclick="switchPage('page-main')" class="btn-back">BACK</button>
+            </div>
+        </div>
+
+        <div id="page-producing" class="page-view hidden">
+            <div class="text-center mb-3 border-b pb-2">
+                <h2 class="text-xl font-bold text-red-700">ผลิตแอลกอฮอล์ (Produced)</h2>
+                <p class="text-xs text-gray-400">ระบุจำนวนที่บรรจุสำเร็จรูป (ระบบเซ็กสต็อกและตัดแกลลอนเปล่าให้อัตโนมัติ)</p>
+            </div>
+            <div class="overflow-y-auto max-h-[500px] space-y-4 pr-1 my-2">
+                <div class="border border-gray-200 rounded-xl p-3 bg-slate-50/80">
+                    <div class="text-sm font-black text-red-700 mb-2 pb-1 border-b border-dashed border-gray-200 flex justify-between">
+                        <span>สูตรผสม F1 (สำเร็จรูป)</span>
+                        <span class="text-[10px] text-gray-400 font-normal">สินค้า | คงเหลือ | จำนวนผลิต</span>
+                    </div>
+                    <div class="flex-grow text-xs text-gray-700 space-y-2" id="prod-group-f1"></div>
+                </div>
+                <div class="border border-gray-200 rounded-xl p-3 bg-slate-50/80">
+                    <div class="text-sm font-black text-red-700 mb-2 pb-1 border-b border-dashed border-gray-200 flex justify-between">
+                        <span>สูตรผสม F3 (สำเร็จรูป)</span>
+                        <span class="text-[10px] text-gray-400 font-normal">สินค้า | คงเหลือ | จำนวนผลิต</span>
+                    </div>
+                    <div class="flex-grow text-xs text-gray-700 space-y-2" id="prod-group-f3"></div>
+                </div>
+                <div class="border border-gray-200 rounded-xl p-3 bg-slate-50/80">
+                    <div class="text-sm font-black text-red-700 mb-2 pb-1 border-b border-dashed border-gray-200 flex justify-between">
+                        <span>กลุ่มสินค้าแอลกอฮอล์ธรรมดา & M100</span>
+                        <span class="text-[10px] text-gray-400 font-normal">สินค้า | คงเหลือ | จำนวนผลิต</span>
+                    </div>
+                    <div class="flex-grow text-xs text-gray-700 space-y-2" id="prod-group-al"></div>
+                </div>
+            </div>
+            <div class="flex justify-center gap-3 mt-4 pt-2 border-t">
+                <button onclick="submitProductionAction()" class="btn-submit">SUBMIT</button>
+                <button onclick="switchPage('page-main')" class="btn-back">BACK</button>
+            </div>
+        </div>
+
+        <div id="page-outgoing" class="page-view hidden">
+            <div class="mb-3">
+                <h2 class="text-xl font-bold text-red-700">เบิก STOCK (Outgoing)</h2>
+                <p class="text-[11px] text-gray-400">เลือกเบิกสินค้าสำเร็จรูปและวัสดุบรรจุภัณฑ์ออกจากระบบคลัง</p>
+            </div>
+            <div class="overflow-y-auto max-h-[500px] border border-gray-200 rounded-lg bg-white">
+                <table class="w-full text-xs text-gray-700">
+                    <thead class="bg-gray-100 text-gray-600 sticky top-0 font-bold border-b border-gray-200 text-center">
+                        <tr>
+                            <th class="py-2 px-3 text-left w-1/2">สินค้า</th>
+                            <th class="py-2 px-1 text-blue-800 bg-blue-50/70 w-1/4">คงเหลือ</th>
+                            <th class="py-2 px-2 text-pink-700 w-1/4">เบิกออก</th>
+                        </tr>
+                    </thead>
+                    <tbody id="outgoing-table-body" class="divide-y divide-dashed divide-gray-200"></tbody>
+                </table>
+            </div>
+            <div class="flex items-center justify-center gap-3 mt-6 pt-4 border-t">
+                <button onclick="submitFlowAction('Outgoing')" class="btn-submit">SUBMIT</button>
+                <button onclick="switchPage('page-main')" class="btn-back">BACK</button>
+            </div>
+        </div>
+
+        <div id="page-reports" class="page-view hidden flex flex-col flex-grow">
+            <div class="mb-3 bg-slate-100 p-3 rounded-xl border border-gray-200 space-y-2">
+                <div class="flex gap-2">
+                    <button id="btn-mode-day" onclick="setReportMode('day')" class="flex-1 text-xs py-1.5 font-bold rounded-lg bg-gray-200 text-gray-700 transition-all">รายวัน (Day)</button>
+                    <button id="btn-mode-month" onclick="setReportMode('month')" class="flex-1 text-xs py-1.5 font-bold rounded-lg bg-gray-200 text-gray-700 transition-all">รายเดือน (Month)</button>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <span class="text-xs font-bold text-gray-600">เลือกช่วงเวลา:</span>
+                    <input type="date" id="report-date-picker" onchange="calculateAndRenderMatrixReport()" class="text-xs p-1 h-8 flex-grow max-w-[180px]">
+                    <input type="month" id="report-month-picker" onchange="calculateAndRenderMatrixReport()" class="text-xs p-1 h-8 flex-grow max-w-[180px] hidden">
+                </div>
+            </div>
+            <div class="overflow-x-auto border border-gray-200 rounded-lg bg-white flex-grow max-h-[420px]">
+                <table class="matrix-table" id="table-to-export">
+                    <thead class="bg-gray-100 text-gray-600 sticky top-0 font-bold border-b border-gray-300">
+                        <tr>
+                            <th class="w-2/5 min-w-[130px]">สินค้า</th>
+                            <th class="bg-blue-50 text-blue-900">คงเหลือ (Stock)</th>
+                            <th>ผสม</th>
+                            <th>ผลิต</th>
+                            <th>เบิก</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="matrix-report-rows" class="text-gray-700 font-medium"></tbody>
+                </table>
+            </div>
+            <div class="flex justify-center items-center gap-3 mt-4 pt-2 border-t border-gray-100">
+                <button onclick="exportReportToExcel()" class="btn-save-report">
+                    <i class="fas fa-file-excel mr-1.5"></i>SAVE REPORT
+                </button>
+                <button onclick="switchPage('page-main')" class="btn-back">BACK</button>
+            </div>
+        </div>
+
+        <div id="result-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+            <div class="bg-white rounded-2xl p-5 w-full max-w-sm shadow-2xl">
+                <div class="text-center mb-3">
+                    <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 text-green-600 mb-2">
+                        <i class="fas fa-check-circle text-2xl"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900">บันทึกคลาวด์สำเร็จ!</h3>
+                    <p class="text-xs text-gray-400 mt-0.5">อัปเดตข้อมูลไปยังเซิร์ฟเวอร์เรียบร้อย</p>
+                </div>
+                <div id="result-log-content" class="bg-gray-50 rounded-xl p-3 text-xs text-gray-700 max-h-60 overflow-y-auto space-y-1 font-mono border border-gray-100"></div>
+                <div class="mt-4">
+                    <button onclick="closeResultModal()" class="w-full bg-gray-900 text-white font-bold py-2 rounded-xl text-sm hover:bg-gray-800 transition-all cursor-pointer">ตกลง (OK)</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // 🔑 SUPABASE CLOUD CONFIGURATION
+        // ==========================================
+        const SUPABASE_URL = "https://nwybovaezewkecknijjk.supabase.co/rest/v1/";
+        const SUPABASE_KEY = "sb_publishable_Y728ALYVFT6ZAfZfcdlMKw_kUppW_S8";
+        
+        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const productsBase = [
+            { id: "p1", name: "แกลลอนถังเปล่า 1ลิตร" }, { id: "p2", name: "แกลลอนถังเปล่า 16ลิตร" },
+            { id: "p3", name: "แกลลอนถังเปล่า 5ลิตร" }, { id: "p4", name: "ขวดแก้ว 75 cc" },
+            { id: "p5", name: "M100-ถัง200ลิตร" }, { id: "p6", name: "M200-ถัง200ลิตร" },
+            { id: "p7", name: "Alochol 95%-ถัง200ลิตร" }, { id: "p8", name: "F1 Mixed Alcohol 200 ลิตร" },
+            { id: "p9", name: "F3 Mixed Alcohol 200 ลิตร" }, { id: "p10", name: "F1 Mixed Alcohol 1ลิตร" },
+            { id: "p11", name: "F1 Mixed Alcohol 5ลิตร" }, { id: "p12", name: "F1Mixed Alcohol 16.8ลิตร" },
+            { id: "p13", name: "F1 Mixed Alcohol 75cc" }, { id: "p14", name: "F3 Mixed Alcohol 1ลิตร" },
+            { id: "p15", name: "F3 Mixed Alcohol 5ลิตร" }, { id: "p16", name: "F3 Mixed Alcohol 16.8ลิตร" },
+            { id: "p17", name: "F3 Mixed Alcohol 75cc" }, { id: "p18", name: "ALCOHOL 95% 1ลิตร" },
+            { id: "p19", name: "ALCOHOL95% 16.7ลิตร" }, { id: "p20", name: "ALCOHOL95% 5ลิตร" },
+            { id: "p21", name: "ALCOHOL95% 16.8ลิตร" }, { id: "p22", name: "M100 1ลิตร" },
+            { id: "p23", name: "M100 5ลิตร" }
+        ];
+
+        let transactions = [];
+        let currentReportMode = 'day';
+
+        window.onload = async function() {
+            const todayStr = new Date().toISOString().split('T')[0];
+            document.getElementById('report-date-picker').value = todayStr;
+            document.getElementById('report-month-picker').value = todayStr.substring(0, 7);
+            
+            // Bypass login step and load sync immediately
+            await syncTransactionsWithCloud();
+        };
+
+        async function syncTransactionsWithCloud() {
+            const { data, error } = await supabase.from('transactions').select('*');
+            if (!error && data) {
+                transactions = data;
+            }
+        }
+
+        function switchPage(pageId) {
+            document.querySelectorAll('.page-view').forEach(p => p.classList.add('hidden'));
+            document.getElementById(pageId).classList.remove('hidden');
+            window.scrollTo(0,0);
+            
+            if(pageId === 'page-incoming') { renderIncomingTableWithQuantity(); }
+            if(pageId === 'page-producing') { renderProductionFormWithQuantity(); }
+            if(pageId === 'page-outgoing') { renderOutgoingTableWithQuantity(); }
+            if(pageId === 'page-reports') { calculateAndRenderMatrixReport(); }
+        }
+
+        function setReportMode(mode) {
+            currentReportMode = mode;
+            document.getElementById('btn-mode-day').classList.toggle('filter-btn-active', mode === 'day');
+            document.getElementById('btn-mode-month').classList.toggle('filter-btn-active', mode === 'month');
+            document.getElementById('report-date-picker').classList.toggle('hidden', mode !== 'day');
+            document.getElementById('report-month-picker').classList.toggle('hidden', mode !== 'month');
+            calculateAndRenderMatrixReport();
+        }
+
+        function getProductCurrentStock(productId) {
+            let stockQty = 0;
+            transactions.forEach(tx => {
+                if (tx.pid === productId) {
+                    if (['incoming', 'mixed', 'produced'].includes(tx.column)) {
+                        stockQty += tx.qty;
+                    } else if (tx.column === 'outgoing') {
+                        stockQty -= tx.qty;
+                    }
+                }
+            });
+            return Number(stockQty.toFixed(3));
+        }
+
+        function renderIncomingTableWithQuantity() {
+            const incomingBody = document.getElementById('incoming-table-body');
+            incomingBody.innerHTML = '';
+            productsBase.forEach(prod => {
+                let currentStock = getProductCurrentStock(prod.id);
+                let stockColor = currentStock < 0 ? 'text-red-500 font-bold' : 'text-blue-600 font-bold';
+                let rowHtml = `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-medium text-gray-700 text-left">${prod.name}</td>
+                        <td class="text-center py-2.5 ${stockColor} bg-blue-50/30">${currentStock}</td>
+                        <td class="text-center py-2.5"><input type="number" id="in-field-${prod.id}" min="0" placeholder="-"></td>
+                    </tr>`;
+                incomingBody.insertAdjacentHTML('beforeend', rowHtml);
+            });
+        }
+
+        function renderOutgoingTableWithQuantity() {
+            const outgoingBody = document.getElementById('outgoing-table-body');
+            outgoingBody.innerHTML = '';
+            const excludedIds = ['p5', 'p6', 'p7', 'p8', 'p9'];
+            productsBase.forEach(prod => {
+                if (excludedIds.includes(prod.id)) return;
+                let currentStock = getProductCurrentStock(prod.id);
+                let stockColor = currentStock < 0 ? 'text-red-500 font-bold' : 'text-blue-600 font-bold';
+                let rowHtml = `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-medium text-gray-700 text-left">${prod.name}</td>
+                        <td class="text-center py-2.5 ${stockColor} bg-blue-50/30">${currentStock}</td>
+                        <td class="text-center py-2.5"><input type="number" id="out-field-${prod.id}" min="0" placeholder="-"></td>
+                    </tr>`;
+                outgoingBody.insertAdjacentHTML('beforeend', rowHtml);
+            });
+        }
+
+        function renderProductionFormWithQuantity() {
+            const groupF1 = document.getElementById('prod-group-f1');
+            const groupF3 = document.getElementById('prod-group-f3');
+            const groupAL = document.getElementById('prod-group-al');
+            groupF1.innerHTML = ''; groupF3.innerHTML = ''; groupAL.innerHTML = '';
+
+            const structure = [
+                { pid: "p10", group: "f1" }, { pid: "p11", group: "f1" }, { pid: "p12", group: "f1" }, { pid: "p13", group: "f1" },
+                { pid: "p14", group: "f3" }, { pid: "p15", group: "f3" }, { pid: "p16", group: "f3" }, { pid: "p17", group: "f3" },
+                { pid: "p18", group: "al" }, { pid: "p19", group: "al" }, { pid: "p20", group: "al" }, { pid: "p21", group: "al" },
+                { pid: "p22", group: "al" }, { pid: "p23", group: "al" }
+            ];
+
+            structure.forEach(item => {
+                let prod = productsBase.find(x => x.id === item.pid);
+                let currentStock = getProductCurrentStock(prod.id);
+                let stockColor = currentStock < 0 ? 'text-red-500' : 'text-blue-600';
+                let rowHtml = `
+                    <div class="flex justify-between items-center bg-white p-1.5 rounded-lg border border-gray-100 shadow-xs">
+                        <span class="font-medium max-w-[190px] truncate">${prod.name}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold ${stockColor} bg-slate-100 px-1.5 py-0.5 rounded-sm">${currentStock}</span>
+                            <input type="number" id="prod-${prod.id}" placeholder="0" class="w-16">
+                        </div>
+                    </div>`;
+                if (item.group === 'f1') groupF1.insertAdjacentHTML('beforeend', rowHtml);
+                if (item.group === 'f3') groupF3.insertAdjacentHTML('beforeend', rowHtml);
+                if (item.group === 'al') groupAL.insertAdjacentHTML('beforeend', rowHtml);
+            });
+        }
+
+        async function logTransaction(productId, column, qty) {
+            if (qty === 0) return null;
+            const now = new Date();
+            const payload = {
+                date: now.toISOString().split('T')[0],
+                timestamp: now.toISOString(),
+                pid: productId,
+                column: column,
+                qty: parseFloat(qty)
+            };
+            
+            transactions.push(payload);
+            
+            const { error } = await supabase.from('transactions').insert([payload]);
+            if(error) console.error("Cloud syncing error: ", error.message);
+            return payload;
+        }
+
+        function showResultModal(title, logs) {
+            const content = document.getElementById('result-log-content');
+            content.innerHTML = `<div class="font-bold text-red-700 mb-1 border-b pb-1 text-center">[ ${title} ]</div>`;
+            logs.forEach(l => {
+                let colorClass = l.qty > 0 ? 'text-emerald-600' : 'text-red-500';
+                let sign = l.qty > 0 ? '+' : '';
+                content.insertAdjacentHTML('beforeend', `
+                    <div class="flex justify-between border-b border-gray-100 py-0.5">
+                        <span class="truncate max-w-[200px] text-gray-600">${l.name}</span>
+                        <span class="${colorClass} font-bold">${sign}${Number(l.qty.toFixed(3))}</span>
+                    </div>
+                `);
+            });
+            document.getElementById('result-modal').classList.remove('hidden');
+        }
+
+        function closeResultModal() {
+            document.getElementById('result-modal').classList.add('hidden');
+            switchPage('page-main');
+        }
+
+        async function submitFlowAction(type) {
+            let colKey = (type === 'Incoming') ? 'incoming' : 'outgoing';
+            let fieldPrefix = (type === 'Incoming') ? 'in-field-' : 'out-field-';
+            let activeLogs = [];
+
+            for (const prod of productsBase) {
+                let inputEl = document.getElementById(`${fieldPrefix}${prod.id}`);
+                if (inputEl && inputEl.value) {
+                    let val = parseInt(inputEl.value) || 0;
+                    if(val > 0) {
+                        await logTransaction(prod.id, colKey, val);
+                        activeLogs.push({ name: prod.name, qty: type === 'Incoming' ? val : -val });
+                        inputEl.value = '';
+                    }
+                }
+            }
+
+            if(activeLogs.length === 0) return alert("กรุณากรอกจำนวนก่อนกดบันทึก");
+            showResultModal(type === 'Incoming' ? "รับสินค้าขาเข้าคลาวด์สำเร็จ" : "เบิกสินค้าคลาวด์สำเร็จ", activeLogs);
+        }
+
+        async function submitMixingAction() {
+            let f1Tanks = parseInt(document.getElementById('mix-f1-tanks').value) || 0;
+            let f3Tanks = parseInt(document.getElementById('mix-f3-tanks').value) || 0;
+            let activeLogs = [];
+
+            if(f1Tanks <= 0 && f3Tanks <= 0) return alert("กรุณาระบุจำนวนถังที่ต้องการผสม");
+
+            if (f1Tanks > 0) {
+                await logTransaction('p8', 'mixed', f1Tanks);          
+                await logTransaction('p7', 'mixed', -f1Tanks);         
+                await logTransaction('p5', 'mixed', -(f1Tanks * (3.4 / 200)));  
+                await logTransaction('p6', 'mixed', -(f1Tanks * (6.8 / 200)));  
+                activeLogs.push({ name: "F1 Mixed 200L (ถังใหญ่)", qty: f1Tanks }, { name: "หัก Alcohol 95%", qty: -f1Tanks });
+            }
+
+            if (f3Tanks > 0) {
+                await logTransaction('p9', 'mixed', f3Tanks);          
+                await logTransaction('p7', 'mixed', -f3Tanks);         
+                await logTransaction('p5', 'mixed', -(f3Tanks * (3.4 / 200)));  
+                await logTransaction('p6', 'mixed', -(f3Tanks * (13.6 / 200)));  
+                activeLogs.push({ name: "F3 Mixed 200L (ถังใหญ่)", qty: f3Tanks }, { name: "หัก Alcohol 95%", qty: -f3Tanks });
+            }
+
+            document.getElementById('mix-f1-tanks').value = ''; 
+            document.getElementById('mix-f3-tanks').value = '';
+            showResultModal("ผสมสูตรบนระบบคลาวด์สำเร็จ", activeLogs);
+        }
+
+        async function submitProductionAction() {
+            let getVal = (id) => parseInt(document.getElementById(`prod-${id}`).value) || 0;
+            let activeLogs = [];
+
+            let inputs = {
+                p10: getVal('p10'), p11: getVal('p11'), p12: getVal('p12'), p13: getVal('p13'),
+                p14: getVal('p14'), p15: getVal('p15'), p16: getVal('p16'), p17: getVal('p17'),
+                p18: getVal('p18'), p19: getVal('p19'), p20: getVal('p20'), p21: getVal('p21'),
+                p22: getVal('p22'), p23: getVal('p23')
+            };
+
+            let hasData = Object.values(inputs).some(v => v > 0);
+            if(!hasData) return alert("กรุณากรอกจำนวนสินค้าที่บรรจุผลิตสำเร็จรูป");
+
+            for (const pid of Object.keys(inputs)) {
+                let q = inputs[pid];
+                if(q > 0) {
+                    await logTransaction(pid, 'produced', q);
+                    let pName = productsBase.find(x => x.id === pid).name;
+                    activeLogs.push({ name: `ผลิต: ${pName}`, qty: q });
+                }
+            }
+
+            let total1L = inputs.p10 + inputs.p14 + inputs.p18 + inputs.p22;
+            let total5L = inputs.p11 + inputs.p15 + inputs.p20 + inputs.p23;
+            let total16L = inputs.p12 + inputs.p16 + inputs.p19 + inputs.p21;
+            let total75cc = inputs.p13 + inputs.p17;
+
+            if(total1L > 0) { await logTransaction('p1', 'produced', -total1L); activeLogs.push({ name: "หัก แกลลอนเปล่า 1ลิตร", qty: -total1L }); }
+            if(total5L > 0) { await logTransaction('p3', 'produced', -total5L); activeLogs.push({ name: "หัก แกลลอนเปล่า 5ลิตร", qty: -total5L }); }
+            if(total16L > 0) { await logTransaction('p2', 'produced', -total16L); activeLogs.push({ name: "หัก แกลลอนเปล่า 16ลิตร", qty: -total16L }); }
+            if(total75cc > 0) { await logTransaction('p4', 'produced', -total75cc); activeLogs.push({ name: "หัก ขวดแก้ว 75cc", qty: -total75cc }); }
+
+            let f1Liters = (inputs.p10 * 1) + (inputs.p11 * 5) + (inputs.p12 * 16.8) + (inputs.p13 * 0.075);
+            let f3Liters = (inputs.p14 * 1) + (inputs.p15 * 5) + (inputs.p16 * 16.8) + (inputs.p17 * 0.075);
+            let alLiters = (inputs.p18 * 1) + (inputs.p19 * 16.7) + (inputs.p20 * 5) + (inputs.p21 * 16.8);
+            let m100Liters = (inputs.p22 * 1) + (inputs.p23 * 5);
+
+            if(f1Liters > 0) { await logTransaction('p8', 'produced', -(f1Liters/200)); activeLogs.push({ name: "หัก น้ำยาผสม F1 (ถังใหญ่)", qty: -(f1Liters/200) }); }
+            if(f3Liters > 0) { await logTransaction('p9', 'produced', -(f3Liters/200)); activeLogs.push({ name: "หัก น้ำยาผสม F3 (ถังใหญ่)", qty: -(f3Liters/200) }); }
+            if(alLiters > 0) { await logTransaction('p7', 'produced', -(alLiters/200)); activeLogs.push({ name: "หัก Alcohol 95% (ถังใหญ่)", qty: -(alLiters/200) }); }
+            if(m100Liters > 0) { await logTransaction('p5', 'produced', -(m100Liters/200)); activeLogs.push({ name: "หัก M100 (ถังใหญ่)", qty: -(m100Liters/200) }); }
+
+            Object.keys(inputs).forEach(pid => {
+                let el = document.getElementById(`prod-${pid}`); if(el) el.value = '';
+            });
+            showResultModal("บันทึกการผลิตคลาวด์เสร็จสิ้น", activeLogs);
+        }
+
+        function calculateAndRenderMatrixReport() {
+            const container = document.getElementById('matrix-report-rows');
+            container.innerHTML = '';
+            const dateVal = document.getElementById('report-date-picker').value; 
+            const monthVal = document.getElementById('report-month-picker').value; 
+
+            let filteredTx = transactions.filter(tx => {
+                return currentReportMode === 'day' ? tx.date === dateVal : tx.date.substring(0, 7) === monthVal;
+            });
+
+            productsBase.forEach(prod => {
+                let currentPeriod = { mixed: 0, produced: 0, outgoing: 0 };
+                let globalStockQty = getProductCurrentStock(prod.id); 
+
+                filteredTx.forEach(tx => {
+                    if (tx.pid === prod.id && tx.column !== 'incoming') {
+                        currentPeriod[tx.column] += tx.qty;
+                    }
+                });
+
+                let periodTotal = (currentPeriod.mixed + currentPeriod.produced) - currentPeriod.outgoing;
+                let fmt = (val) => val === 0 ? '' : Number(val.toFixed(3)).toString();
+
+                let displayStock = globalStockQty !== 0 ? globalStockQty.toString() : '0';
+                let displayMix = fmt(currentPeriod.mixed);
+                let displayProd = fmt(currentPeriod.produced);
+                let displayOut = fmt(currentPeriod.outgoing);
+                let displayTotal = periodTotal !== 0 ? fmt(periodTotal) : '0';
+
+                let stockStyle = globalStockQty < 0 ? 'text-red-500 font-bold' : 'text-blue-600 font-bold';
+                let totalStyle = periodTotal < 0 ? 'text-red-600 font-bold' : (periodTotal > 0 ? 'text-emerald-700 font-bold' : 'text-gray-400');
+
+                let matrixRow = `
+                    <tr class="hover:bg-slate-50 border-b border-gray-100">
+                        <td class="bg-gray-50/80 font-medium text-gray-800 text-left">${prod.name}</td>
+                        <td class="${stockStyle} bg-blue-50/40">${displayStock}</td>
+                        <td class="text-amber-600 font-bold">${displayMix}</td>
+                        <td class="text-emerald-600 font-bold">${displayProd}</td>
+                        <td class="text-pink-600 font-bold">${displayOut}</td>
+                        <td class="${totalStyle} bg-slate-50/50">${displayTotal}</td>
+                    </tr>`;
+                container.insertAdjacentHTML('beforeend', matrixRow);
+            });
+        }
+
+        function exportReportToExcel() {
+            let csvRows = [];
+            const headers = ["Product Name", "Current Stock", "Mixed", "Produced", "Outgoing", "Period Total"];
+            csvRows.push(headers.join(","));
+            const rows = document.querySelectorAll("#matrix-report-rows tr");
+            if(rows.length === 0) return alert("ไม่มีข้อมูลรายงานสำหรับเซฟในขณะนี้");
+
+            rows.forEach(row => {
+                let cols = row.querySelectorAll("td");
+                let rowData = [];
+                cols.forEach((col, index) => {
+                    let text = col.innerText.trim();
+                    if(text === "") text = "0";
+                    rowData.push(index === 0 ? `"${text}"` : text);
+                });
+                csvRows.push(rowData.join(","));
+            });
+
+            const csvContent = "\uFEFF" + csvRows.join("\n");
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            let timeStampName = currentReportMode === 'day' ? document.getElementById('report-date-picker').value : document.getElementById('report-month-picker').value;
+            const link = document.createElement("a");
+            link.setAttribute("href", URL.createObjectURL(blob));
+            link.setAttribute("download", `รายงานสต็อกแอลกอฮอล์_${timeStampName}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
